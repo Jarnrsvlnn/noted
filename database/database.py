@@ -1,10 +1,26 @@
 import sqlite3
 
-subjects = [
+subjects_data = [
     ("DCIT 21", 95),
     ("COSC50", 87),
     ("GNED 07", 89)
 ]
+
+subjects_column = [
+    "id INTEGER PRIMARY KEY",
+    "subject_name TEXT NOT NULL",
+    "grade INTEGER"
+]
+
+def establish_connection(db):
+    connection = sqlite3.connect(db)
+    cursor = connection.cursor()
+
+    return connection, cursor
+
+def close_connection(connection, cursor) -> None:
+    cursor.close()
+    connection.close()
 
 def table_exists(connection, table):
     query = """
@@ -18,32 +34,37 @@ def table_exists(connection, table):
 
     return result is not None
 
+def create_table(table_name, values, cursor) -> None:
+    columns = ", ".join(values)
+
+    cursor.execute(f"""
+        CREATE TABLE IF NOT EXISTS {table_name} (
+            {columns}
+        ) 
+    """)
+
+def insert_data(table_name, columns, values, cursor):
+    column_names = ", ".join(columns)
+    placeholders = ", ".join(["?"] * len(columns))
+
+    cursor.executemany(f"INSERT INTO {table_name} ({column_names}) VALUES ({placeholders})", values)
+
+def get_all(table_name, cursor):
+    cursor.execute(f"SELECT * FROM {table_name}")
+
+    return cursor.fetchall()
+
 try:
     # establish the connection to the database
-    connection = sqlite3.connect("subjects.db")
-    
-    # establish connection with sql commands
-    cursor = connection.cursor()
+    connection, cursor = establish_connection("subjects.db")
 
-    # create the subjects table
     if not table_exists(connection, "subjects"):
-        cursor.execute("""
-            CREATE TABLE subjects (
-                id INTEGER PRIMARY KEY, 
-                subject_name TEXT, 
-                marks INTEGER
-            )
-            """)
+        create_table("subjects", subjects_column, cursor)
 
-    # insert data into the subjects table
-    cursor.executemany("INSERT INTO subjects (subject_name, marks) VALUES (?, ?)", subjects)
+    insert_data("subjects", ["subject_name", "grade"], subjects_data, cursor)
 
     # select all elements from the subjects table
-    cursor.execute(
-        "SELECT * FROM subjects"    
-    )
-
-    rows = cursor.fetchall()
+    rows = get_all("subjects", cursor)
 
     connection.commit()
     print(rows)
@@ -52,5 +73,4 @@ except sqlite3.Error as error:
     print(f"Database Error: {error}")
 
 finally:
-    cursor.close()
-    connection.close()
+    close_connection(connection, cursor)
