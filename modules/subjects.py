@@ -2,13 +2,15 @@ def create_table(cursor) -> None:
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS subjects (
             id INTEGER PRIMARY KEY,
+            semester_id INTEGER NOT NULL,
             subject_name TEXT NOT NULL,
-            grade INTEGER
+            FOREIGN KEY (semester_id)
+                REFERENCES semester(id)
         ) 
     """)
 
 def insert_data(values, cursor) -> None:
-    cursor.execute("INSERT INTO subjects (subject_name, grade) VALUES (?, ?)", values)
+    cursor.executemany("INSERT INTO subjects (semester_id, subject_name) VALUES (?, ?)", values)
 
 def get_all(cursor):
     cursor.execute("SELECT * FROM subjects")
@@ -32,6 +34,6 @@ def update_subject(cursor, subject_id, column, new_value) -> None:
     updatable = ["subject_name", "grade"]
 
     if column not in updatable:
-        raise ValueError("Invalid column name")
+        raise ValueError("Invalid Column")
     
     cursor.execute(f"UPDATE subjects SET {column} = ? WHERE id = ?", (new_value, subject_id),)
